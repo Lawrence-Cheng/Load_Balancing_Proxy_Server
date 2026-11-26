@@ -1,0 +1,5 @@
+.DS_Store
+*.zip
+cache/
+__pycache__/
+Group18_Topic_2_report.pdf
