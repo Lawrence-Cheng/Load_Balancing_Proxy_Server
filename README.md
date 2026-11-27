@@ -17,14 +17,45 @@ This was the term project (Topic 2) of EE 4020 Introduction to Computer Networks
 
 ## Architecture
 
-```
-Browser  -->  load_balancer.py (localhost:9999)  -->  backend_server1.py (127.0.0.1:8001)
-                     |                           -->  backend_server2.py (127.0.0.1:8002)
-                     v
-                  cache/
+```mermaid
+flowchart LR
+    B[Browser] <-- request and response --> P["load_balancer.py<br>localhost:9999"]
+    P <-- read on a hit, store on a miss --> C[("cache/")]
+    P <-- forward and relay --> S1["backend_server1.py<br>127.0.0.1:8001"]
+    P <-- forward and relay --> S2["backend_server2.py<br>127.0.0.1:8002"]
 ```
 
 ### Request handling in the proxy
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant P as Proxy
+    participant C as Cache
+    participant S as Backend
+
+    B->>P: GET /index.html
+    P->>C: Look up index.html
+    alt File is cached
+        C-->>P: File body
+        P-->>B: 200 OK
+    else File is not cached
+        Note over P: Use the backend named in the sticky_backend cookie,<br>or pick the next one by round robin
+        P->>S: Forward the request
+        alt Connection fails
+            P-->>B: 502 Bad Gateway
+        else No data for 3 seconds
+            P-->>B: 504 Gateway Timeout
+        else Backend answers 404
+            S-->>P: 404 Not Found
+            P-->>B: 404 Not Found (not cached)
+        else Backend answers 200
+            S-->>P: 200 OK
+            P->>C: Store the body
+            P-->>B: 200 OK, with Set-Cookie if round robin chose the backend
+        end
+    end
+```
 
 1. Parse the request line and take the requested file name.
 2. If the file is in `cache/`, return it with `200 OK`.
